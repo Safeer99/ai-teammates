@@ -4,6 +4,7 @@ import { chat, defaultStorage } from "@trigger.dev/sdk/ai"
 import { stepCountIs, type ToolSet } from "ai"
 
 import { db } from "../db"
+import { captureTriggerError } from "./sentry"
 import { getDaytonaClient } from "../lib/daytona"
 import {
   assertWithinAiLimit,
@@ -125,6 +126,24 @@ Your persistent long-term memory ("MEMORY.md") is shared across both this privat
 export const chatAgent = chat.agent({
   id: "chat-agent",
   storage: defaultStorage,
+  uiMessageStreamOptions: {
+    onError: (error) => {
+      void captureTriggerError(error, {
+        taskId: "chat-agent",
+        source: "uiMessageStreamOptions.onError",
+      })
+      return "Something went wrong while generating a response. Please try again."
+    },
+  },
+  onTurnComplete: async ({ chatId, error }) => {
+    if (error) {
+      await captureTriggerError(error, {
+        taskId: "chat-agent",
+        chatId,
+        source: "onTurnComplete",
+      })
+    }
+  },
   tools: async ({ chatId, clientData }): Promise<ToolSet> => {
     try {
       const chatRecord = await db.query.chats.findFirst({

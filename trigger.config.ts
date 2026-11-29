@@ -1,5 +1,7 @@
 import { defineConfig } from "@trigger.dev/sdk";
 
+import { captureTriggerError, ensureSentryInitialized } from "./trigger/sentry";
+
 export default defineConfig({
   project: "proj_nzppnvcyoerybfdiablu",
   runtime: "node-24",
@@ -17,6 +19,18 @@ export default defineConfig({
       factor: 2,
       randomize: true,
     },
+  },
+  init: async ({ ctx }) => {
+    ensureSentryInitialized(ctx.environment.slug);
+  },
+  onFailure: async ({ payload, error, ctx }) => {
+    await captureTriggerError(error, {
+      taskId: ctx.task.id,
+      runId: ctx.run.id,
+      environment: ctx.environment.slug,
+      payload,
+      source: "onFailure",
+    });
   },
   dirs: ["trigger"],
 });
