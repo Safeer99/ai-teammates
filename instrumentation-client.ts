@@ -10,6 +10,7 @@ Sentry.init({
     Sentry.feedbackIntegration({
       colorScheme: "system",
     }),
+    Sentry.consoleLoggingIntegration({ levels: ["log", "warn", "error"] }),
   ],
 
   replaysSessionSampleRate: 0.1,

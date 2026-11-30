@@ -1,4 +1,5 @@
 import { verifyWebhook } from "@clerk/nextjs/webhooks"
+import * as Sentry from "@sentry/nextjs"
 import { NextRequest } from "next/server"
 
 import { upsertSubscriptionPeriod } from "@/lib/usage-server"
@@ -53,6 +54,8 @@ export async function POST(req: NextRequest) {
       })
     }
   }
+
+  Sentry.logger.info("Clerk webhook processed", { eventType: evt.type })
 
   return new Response("OK", { status: 200 })
 }

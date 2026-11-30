@@ -1,6 +1,7 @@
 "use server"
 
 import { auth as clerkAuth } from "@clerk/nextjs/server"
+import * as Sentry from "@sentry/nextjs"
 import { auth as triggerAuth } from "@trigger.dev/sdk"
 import { chat, defaultStorage } from "@trigger.dev/sdk/ai"
 import { and, eq } from "drizzle-orm"
@@ -68,6 +69,12 @@ export async function createGroupChat(data: CreateGroupChatInput) {
   ])
 
   revalidatePath("/", "layout")
+
+  Sentry.logger.info("Group chat created", {
+    chatId,
+    userId,
+    botCount: validated.botIds.length,
+  })
 
   return { chatId }
 }

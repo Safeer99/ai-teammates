@@ -1,5 +1,6 @@
 import type { Sandbox } from "@daytona/sdk"
 import { google } from "@ai-sdk/google"
+import * as Sentry from "@sentry/node"
 import { chat, defaultStorage } from "@trigger.dev/sdk/ai"
 import { stepCountIs, type ToolSet } from "ai"
 
@@ -137,11 +138,17 @@ export const chatAgent = chat.agent({
   },
   onTurnComplete: async ({ chatId, error }) => {
     if (error) {
+      Sentry.logger.error("Chat agent turn failed", {
+        chatId,
+        error: error instanceof Error ? error.message : String(error),
+      })
       await captureTriggerError(error, {
         taskId: "chat-agent",
         chatId,
         source: "onTurnComplete",
       })
+    } else {
+      Sentry.logger.info("Chat agent turn completed", { chatId })
     }
   },
   tools: async ({ chatId, clientData }): Promise<ToolSet> => {
@@ -289,6 +296,14 @@ export const chatAgent = chat.agent({
       process.env.AI_MODEL ||
       "gemini-3.5-flash-lite"
 
+    Sentry.logger.info("Chat agent turn started", {
+      chatId,
+      botId: bot?.id ?? null,
+      chatKind: chatInfo?.kind ?? null,
+      model: modelName,
+      userId,
+    })
+
     return streamText({
       model: google(modelName),
       system,
@@ -319,6 +334,14 @@ export const chatAgent = chat.agent({
       abortSignal: signal,
       stopWhen: stepCountIs(15),
       onEnd: async ({ usage, steps }) => {
+        Sentry.logger.info("Chat agent stream finished", {
+          chatId,
+          botId: bot?.id ?? null,
+          model: modelName,
+          inputTokens: usage.inputTokens ?? 0,
+          outputTokens: usage.outputTokens ?? 0,
+        })
+
         if (!userId) return
 
         try {

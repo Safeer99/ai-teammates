@@ -10,7 +10,10 @@ export function ensureSentryInitialized(environment?: string) {
     dsn,
     environment,
     enableOpenTelemetrySetup: false,
-    integrations: [Sentry.openTelemetryIntegration()],
+    integrations: [
+      Sentry.openTelemetryIntegration(),
+      Sentry.consoleLoggingIntegration({ levels: ["log", "warn", "error"] }),
+    ],
   });
 }
 

@@ -1,6 +1,7 @@
 "use server"
 
 import { auth } from "@clerk/nextjs/server"
+import * as Sentry from "@sentry/nextjs"
 import { db } from "@/db"
 import {
   PAID_PLAN_SLUG,
@@ -141,6 +142,13 @@ export async function getChatVncUrl(chatId: string): Promise<VncUrlResult> {
       console.error("Failed to record VNC sandbox usage:", usageError)
     }
 
+    Sentry.logger.info("Daytona VNC preview URL generated", {
+      chatId,
+      botId: bot.id,
+      sandboxId: bot.sandboxId,
+      userId,
+    })
+
     return {
       url: vncUrl,
       botName,
@@ -149,6 +157,12 @@ export async function getChatVncUrl(chatId: string): Promise<VncUrlResult> {
     }
   } catch (error) {
     console.error("Failed to generate Daytona VNC preview URL:", error)
+    Sentry.logger.error("Failed to generate Daytona VNC preview URL", {
+      chatId,
+      botId: bot.id,
+      sandboxId: bot.sandboxId,
+      error: error instanceof Error ? error.message : String(error),
+    })
     return {
       url: null,
       botName,

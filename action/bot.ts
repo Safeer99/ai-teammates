@@ -1,6 +1,7 @@
 "use server"
 
 import { auth } from "@clerk/nextjs/server"
+import * as Sentry from "@sentry/nextjs"
 import { revalidatePath } from "next/cache"
 import { and, eq, inArray } from "drizzle-orm"
 import { nanoid } from "nanoid"
@@ -115,6 +116,13 @@ export async function createBot(data: CreateBotInput) {
   }
 
   revalidatePath("/")
+
+  Sentry.logger.info("Bot created", {
+    botId,
+    chatId,
+    sandboxId: sandbox.id,
+    userId,
+  })
 
   return {
     bot: newBot,
