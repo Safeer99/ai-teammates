@@ -5,11 +5,7 @@ import { Maximize2Icon, MonitorIcon, RotateCwIcon, XIcon } from "lucide-react"
 
 import { getChatVncUrl } from "@/action/daytona"
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Spinner } from "@/components/ui/spinner"
 import { useBillingGate } from "@/hooks/use-billing-toast"
 import { PLAN_REQUIRED_ERROR_CODE, PLAN_REQUIRED_MESSAGE } from "@/lib/billing"
@@ -39,7 +35,9 @@ export function VncPreview({
   const [isRefreshing, setIsRefreshing] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const [isFullscreen, setIsFullscreen] = React.useState(false)
-  const [resolvedBotName, setResolvedBotName] = React.useState(botName || "Assistant")
+  const [resolvedBotName, setResolvedBotName] = React.useState(
+    botName || "Assistant"
+  )
 
   const iframeRef = React.useRef<HTMLIFrameElement | null>(null)
 
@@ -159,16 +157,18 @@ export function VncPreview({
       {/* Main Preview Container - Aligned to top */}
       <div className="flex flex-1 flex-col items-center justify-start px-2 pt-2 pb-6">
         {effectiveIsLoading && !vncUrl ? (
-          <div className="flex aspect-4/3 w-full max-w-sm flex-col items-center justify-center gap-3 rounded-2xl border border-border/40 bg-muted/20 p-6 text-center shadow-inner">
+          <div className="flex aspect-4/3 max-h-[80vh] w-full max-w-[calc(80vh*4/3)] flex-col items-center justify-center gap-3 rounded-2xl border border-border/40 bg-muted/20 p-6 text-center shadow-inner">
             <Spinner className="size-6 text-muted-foreground" />
             <span className="text-xs text-muted-foreground">
               Connecting to {displayName}&apos;s screen...
             </span>
           </div>
         ) : effectiveError && !vncUrl ? (
-          <div className="flex aspect-4/3 w-full max-w-sm flex-col items-center justify-center gap-3 rounded-2xl border border-destructive/20 bg-destructive/5 p-6 text-center shadow-inner">
+          <div className="flex aspect-4/3 max-h-[80vh] w-full max-w-[calc(80vh*4/3)] flex-col items-center justify-center gap-3 rounded-2xl border border-destructive/20 bg-destructive/5 p-6 text-center shadow-inner">
             <MonitorIcon className="size-8 text-muted-foreground/60" />
-            <p className="line-clamp-2 text-xs text-muted-foreground">{effectiveError}</p>
+            <p className="line-clamp-2 text-xs text-muted-foreground">
+              {effectiveError}
+            </p>
             <Button
               type="button"
               variant="outline"
@@ -182,7 +182,7 @@ export function VncPreview({
           <div className="flex w-full flex-col items-center">
             {/* Placeholder when iframe is positioned in fullscreen modal to prevent layout jump */}
             {isFullscreen && (
-              <div className="aspect-4/3 w-full max-w-sm rounded-2xl border border-dashed border-border/40 bg-muted/10 flex items-center justify-center">
+              <div className="flex aspect-4/3 max-h-[80vh] w-full max-w-[calc(80vh*4/3)] items-center justify-center rounded-2xl border border-dashed border-border/40 bg-muted/10">
                 <span className="text-xs text-muted-foreground">
                   Preview opened in fullscreen
                 </span>
@@ -192,7 +192,7 @@ export function VncPreview({
             {/* Backdrop behind fullscreen modal */}
             {isFullscreen && (
               <div
-                className="fixed inset-0 z-40 bg-black/75 backdrop-blur-sm animate-in fade-in-0 duration-200"
+                className="fixed inset-0 z-40 animate-in bg-black/75 backdrop-blur-sm duration-200 fade-in-0"
                 aria-hidden="true"
                 onClick={(e) => {
                   // Prevent clicks outside from dismissing the VNC session
@@ -222,8 +222,8 @@ export function VncPreview({
               }}
               className={cn(
                 isFullscreen
-                  ? "fixed inset-3 z-50 flex flex-col rounded-xl border border-border bg-background shadow-2xl overflow-hidden outline-none sm:inset-6 md:inset-8 animate-in zoom-in-95 duration-200"
-                  : "group relative aspect-4/3 w-full max-w-sm cursor-pointer overflow-hidden rounded-2xl border border-border/60 bg-black shadow-lg transition-all hover:border-primary/50 hover:shadow-primary/5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  ? "fixed inset-3 z-50 flex animate-in flex-col overflow-hidden rounded-xl border border-border bg-background shadow-2xl duration-200 outline-none zoom-in-95 sm:inset-6 md:inset-8"
+                  : "group relative aspect-4/3 max-h-[80vh] w-full max-w-[calc(80vh*4/3)] cursor-pointer overflow-hidden rounded-2xl border border-border/60 bg-black shadow-lg transition-all hover:border-primary/50 hover:shadow-primary/5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               )}
             >
               {/* Fullscreen Header */}
@@ -235,7 +235,7 @@ export function VncPreview({
                       {displayName}&apos;s screen
                     </span>
                     <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-500">
-                      <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                      <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
                       Live
                     </span>
                   </div>
@@ -250,7 +250,10 @@ export function VncPreview({
                       title="Refresh screen"
                     >
                       <RotateCwIcon
-                        className={cn("size-3.5", isRefreshing && "animate-spin")}
+                        className={cn(
+                          "size-3.5",
+                          isRefreshing && "animate-spin"
+                        )}
                       />
                       <span className="sr-only">Refresh</span>
                     </Button>
@@ -272,7 +275,7 @@ export function VncPreview({
               )}
 
               {/* VNC Iframe - Mounted once and persistent */}
-              <div className="relative flex-1 w-full h-full bg-black">
+              <div className="relative h-full w-full flex-1 bg-black">
                 {vncUrl && (
                   <iframe
                     ref={iframeRef}
@@ -280,7 +283,9 @@ export function VncPreview({
                     title={`${displayName}'s screen`}
                     className={cn(
                       "h-full w-full border-0 select-none",
-                      isFullscreen ? "pointer-events-auto" : "pointer-events-none"
+                      isFullscreen
+                        ? "pointer-events-auto"
+                        : "pointer-events-none"
                     )}
                     allow="clipboard-read; clipboard-write; fullscreen"
                   />
