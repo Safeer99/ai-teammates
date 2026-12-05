@@ -164,7 +164,7 @@ export const CommitTimestamp = ({
   }, [date]);
 
   useEffect(() => {
-    updateFormatted();
+    queueMicrotask(updateFormatted);
   }, [updateFormatted]);
 
   return (

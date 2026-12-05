@@ -221,9 +221,7 @@ export const chatAgent = chat.agent({
       }
       const daytona = getDaytonaClient()
       const sandbox = await daytona.get(bot.sandboxId)
-      if (sandbox.state !== "started") {
-        await sandbox.start()
-      }
+      await ensureSandboxReady(sandbox)
       return createComputerUseTools(sandbox)
     } catch (error) {
       console.error("Failed to retrieve tools for chat:", error)
@@ -334,9 +332,17 @@ export const chatAgent = chat.agent({
       abortSignal: signal,
       stopWhen: stepCountIs(15),
       onEnd: async ({ usage, steps }) => {
+        const lastHandoff = steps
+          .flatMap((step) => step.toolResults)
+          .findLast((result) => result.toolName === "handoff")
+        const handoffBotId = (lastHandoff?.output as Handoff | undefined)?.botId
+        const activeBot =
+          (handoffBotId ? allBots.find((b) => b.id === handoffBotId) : null) ??
+          bot
+
         Sentry.logger.info("Chat agent stream finished", {
           chatId,
-          botId: bot?.id ?? null,
+          botId: activeBot?.id ?? null,
           model: modelName,
           inputTokens: usage.inputTokens ?? 0,
           outputTokens: usage.outputTokens ?? 0,
@@ -347,13 +353,13 @@ export const chatAgent = chat.agent({
         try {
           await recordAiTokenUsage({
             userId,
-            botId: bot?.id,
+            botId: activeBot?.id,
             chatId,
             model: modelName,
             inputTokens: usage.inputTokens ?? 0,
             cachedInputTokens: usage.inputTokenDetails?.cacheReadTokens ?? 0,
             outputTokens: usage.outputTokens ?? 0,
-            description: `Chat turn (${bot?.name ?? "Assistant"})`,
+            description: `Chat turn (${activeBot?.name ?? "Assistant"})`,
           })
         } catch (usageError) {
           console.error("Failed to record AI token usage:", usageError)
@@ -362,7 +368,7 @@ export const chatAgent = chat.agent({
         const usedSandboxTools = steps.some((step) =>
           step.toolCalls.some((call) => call.toolName !== "handoff")
         )
-        if (usedSandboxTools && bot?.sandboxId) {
+        if (usedSandboxTools && activeBot?.sandboxId) {
           const elapsedSeconds = Math.max(
             1,
             Math.round((Date.now() - runStartedAt) / 1000)
@@ -370,11 +376,11 @@ export const chatAgent = chat.agent({
           try {
             await recordSandboxComputeUsage({
               userId,
-              botId: bot.id,
+              botId: activeBot.id,
               chatId,
-              sandboxId: bot.sandboxId,
+              sandboxId: activeBot.sandboxId,
               seconds: elapsedSeconds,
-              description: `Agent sandbox execution (${bot.name})`,
+              description: `Agent sandbox execution (${activeBot.name})`,
             })
           } catch (sandboxUsageError) {
             console.error(

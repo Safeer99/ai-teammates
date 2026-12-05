@@ -88,10 +88,7 @@ const updateGroupChatSchema = z.object({
 export type UpdateGroupChatInput = z.infer<typeof updateGroupChatSchema>
 
 export async function updateGroupChat(data: UpdateGroupChatInput) {
-  const { isAuthenticated, userId } = await clerkAuth()
-  if (!isAuthenticated || !userId) {
-    throw new Error("Unauthorized")
-  }
+  const { userId } = await requireAuthAndPaidPlan()
 
   const validated = updateGroupChatSchema.parse(data)
   const uniqueBotIds = Array.from(new Set(validated.botIds))
@@ -147,10 +144,7 @@ export async function updateGroupChat(data: UpdateGroupChatInput) {
 }
 
 export async function deleteGroupChat(chatId: string) {
-  const { isAuthenticated, userId } = await clerkAuth()
-  if (!isAuthenticated || !userId) {
-    throw new Error("Unauthorized")
-  }
+  const { userId } = await requireAuthAndPaidPlan()
 
   const [deletedChat] = await db
     .delete(chats)

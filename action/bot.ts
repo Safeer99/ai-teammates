@@ -1,10 +1,10 @@
 "use server"
 
-import { auth } from "@clerk/nextjs/server"
 import * as Sentry from "@sentry/nextjs"
 import { revalidatePath } from "next/cache"
 import { and, eq, inArray } from "drizzle-orm"
 import { nanoid } from "nanoid"
+import { z } from "zod"
 
 import { db } from "@/db"
 import { requireAuthAndPaidPlan } from "@/lib/billing-server"
@@ -131,25 +131,20 @@ export async function createBot(data: CreateBotInput) {
   }
 }
 
-export type UpdateBotInput = {
-  id: string
-  name: string
-  job: string
-  instructions?: string | null
-  avatar?: string
-}
+const updateBotSchema = z.object({
+  id: z.string().min(1, "Bot ID is required"),
+  name: z.string().min(1, "Name is required"),
+  job: z.string().min(1, "Job is required"),
+  instructions: z.string().nullable().optional(),
+  avatar: z.string().min(1).optional(),
+})
+
+export type UpdateBotInput = z.infer<typeof updateBotSchema>
 
 export async function updateBot(data: UpdateBotInput) {
-  const { isAuthenticated, userId } = await auth()
+  const { userId } = await requireAuthAndPaidPlan()
 
-  if (!isAuthenticated || !userId) {
-    throw new Error("Unauthorized")
-  }
-
-  const validatedBot = insertBotSchema.parse({
-    ...data,
-    userId,
-  })
+  const validatedBot = updateBotSchema.parse(data)
 
   const [updatedBot] = await db
     .update(bots)
@@ -157,9 +152,9 @@ export async function updateBot(data: UpdateBotInput) {
       name: validatedBot.name,
       job: validatedBot.job,
       instructions: validatedBot.instructions,
-      avatar: validatedBot.avatar,
+      ...(validatedBot.avatar ? { avatar: validatedBot.avatar } : {}),
     })
-    .where(and(eq(bots.id, data.id), eq(bots.userId, userId)))
+    .where(and(eq(bots.id, validatedBot.id), eq(bots.userId, userId)))
     .returning()
 
   if (!updatedBot) {
@@ -172,11 +167,7 @@ export async function updateBot(data: UpdateBotInput) {
 }
 
 export async function deleteBot(botId: string) {
-  const { isAuthenticated, userId } = await auth()
-
-  if (!isAuthenticated || !userId) {
-    throw new Error("Unauthorized")
-  }
+  const { userId } = await requireAuthAndPaidPlan()
 
   // Find direct chats where this bot is a member
   const members = await db.query.chatMembers.findMany({
